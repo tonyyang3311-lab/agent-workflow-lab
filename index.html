@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="可在浏览器运行的工程工具示例。检查视频工作流，提取会议决定，验证灰度发布。">
+<title>Agent Workflow Lab · 工程作品集</title>
+<link rel="icon" href="data:,">
+<link href="./style.css" rel="stylesheet">
+<script defer src="./tools.js"></script><script defer src="./studio.js"></script>
+</head>
+<body>
+<header><div class="wrap nav"><strong><svg width="29" height="29" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#064d45"/><path fill="none" stroke="#a4f8c4" stroke-width="2" d="M8 23V8h15M8 23l15-15"/><circle cx="22" cy="22" r="3.5" fill="#fff"/></svg>Workflow Lab</strong>
+<nav><a href="#notes">技术笔记</a> <a href="https://github.com/tonyyang3311-lab/agent-workflow-lab">GitHub ↗</a></nav></div></header>
+<main class="wrap">
+<div class="intro"><div class="kicker">TONYYANG3311-LAB　 /　 ENGINEERING PORTFOLIO</div>
+<h1>AI 工作流实验台</h1><p>改一条依赖、换一句话，或调高延迟，观察工具如何改变判断。</p></div>
+<div class="tabs" id="tabs" aria-label="选择工具">
+<button data-key="inspect" aria-pressed="true"><b>01</b> 工作流检查</button>
+<button data-key="minutes" aria-pressed="false"><b>02</b> 会议纪要</button>
+<button data-key="release" aria-pressed="false"><b>03</b> 灰度评审</button></div>
+<section class="lab">
+<div class="input">
+<div class="toolbar"><h2 id="heading">输入</h2><button id="reset">重置示例</button></div>
+<div id="inspect">
+<label for="preset">视频处理流程</label>
+<select id="preset"><option value="cycle">回路阻塞了导出</option><option value="ok">修复回路</option><option value="lost">素材引用缺失</option></select>
+<label for="graph">节点与依赖</label>
+<textarea id="graph" rows="5" spellcheck="false"></textarea>
+<small>每行写一个节点，等号右侧用逗号分隔依赖项。没有依赖时保留空白。</small>
+</div>
+<div id="minutes" hidden>
+<label for="text">逐行输入发言</label><textarea id="text" maxlength="8000" rows="8"></textarea>
+<small>将“建议”改为“决定”，对比标注。单句可能包含多层含义，请人工复核。</small></div>
+<div id="release" hidden>
+<label for="size">请求数 <output id="sizeVal"></output></label><input type="range" id="size" min="100" max="5000" step="100">
+<label for="failures">失败数 <output id="failuresVal"></output></label><input type="range" id="failures" min="0" max="100">
+<label for="p95">P95 延迟 <output id="p95Val"></output></label><input type="range" id="p95" min="50" max="500" step="10">
+<small>模拟策略要求至少 1,000 次请求，失败率不超过 1%，P95 不超过 240 ms。</small>
+</div>
+</div>
+<div class="result" aria-live="polite">
+<div class="toolbar"><span class="kicker">OUTPUT　/　运行结果</span><span class="badge">本地计算</span></div>
+<h2 id="summary"></h2>
+<div id="view"></div>
+<details><summary>查看工具返回值</summary><pre id="raw"></pre></details>
+</div>
+</section>
+<p class="fine">所有示例均为虚构数据。浏览器在本地执行确定性规则，不上传输入、不调用在线模型，也不执行真实发布。</p>
+<section id="notes">
+<div class="kicker">FIELD NOTES　/　工程实践</div><h2>技术笔记与代码</h2>
+<div class="links">
+<a href="https://github.com/tonyyang3311-lab/agent-workflow-lab/blob/main/NOTES.md"><small>01　工程笔记 ↗</small><h3>如何把判断从界面中拆出来</h3><p>从依赖图到会议记录，比较工具层、解释层与人工复核各自的职责。</p></a>
+<a href="https://github.com/tonyyang3311-lab/agent-workflow-lab/blob/main/Ledger.java"><small>02　Java ↗</small><h3>并发回调只记一次账</h3><p>模拟重复通知和金额冲突，检查最终余额与记账次数。</p></a>
+<a href="https://github.com/tonyyang3311-lab/agent-workflow-lab/blob/main/trace.go"><small>03　Go ↗</small><h3>重叠调用到底耗时多久</h3><p>合并子调用区间，定位直接求和产生负耗时的原因。</p></a>
+</div>
+</section></main>
+<footer class="wrap">AGENT WORKFLOW LAB　 /　 <a href="https://github.com/tonyyang3311-lab/agent-workflow-lab/blob/main/test.cjs">查看回归测试 ↗</a></footer>
+</body></html>
