@@ -19,3 +19,28 @@ test('inclusive limit',()=>assert.equal(release({size:1000,failures:10,p95:240})
 test('stop if either limit is exceeded',()=>assert.equal(release({size:1000,failures:11,p95:240}).status,'暂停放量'));
 test('invalid data cannot pass',()=>assert.throws(()=>release({size:1000,failures:-1,p95:240})));
 test('reject unknown tools',()=>assert.throws(()=>run('constructor',{})));
+
+const {review} = require('./review.cjs');
+test('offline review does not contact a model', async () => {
+  let called=false;
+  const r=await review('ready', false, async () => {called=true;});
+  assert.equal(called,false);
+  assert.equal(r.result.status,'可进入下一批');
+});
+test('model cannot replace the policy decision', async () => {
+  const fake=async ()=>({ok:true,json:async()=>({choices:[{message:{content:'可进入下一批'}}]})});
+  const r=await review('slow',true,fake);
+  assert.equal(r.mode,'local');
+  assert.equal(r.result.status,'暂停放量');
+});
+test('timeout preserves evidence', async () => {
+  const r=await review('small',true,async()=>{throw new DOMException('slow','TimeoutError')});
+  assert.equal(r.result.status,'继续采样');
+  assert.equal(r.warning,'timeout');
+  assert.equal(r.mode,'rules');
+});
+test('empty model reply falls back to rules', async () => {
+  const r=await review('slow',true,async()=>({ok:true,json:async()=>({choices:[]})}));
+  assert.equal(r.explanation,null);
+  assert.deepEqual(r.result,release(r.input));
+});

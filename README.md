@@ -1,29 +1,49 @@
-# Agent Workflow Lab
+[![Agent Workflow Lab · 打开在线实验台](cover.svg)](https://tonyyang3311-lab.github.io/agent-workflow-lab/)
 
-[打开在线实验台](https://tonyyang3311-lab.github.io/agent-workflow-lab/) · [重构笔记](NOTES.md) · [工具实现](tools.js) · [回归用例](test.cjs)
+# AI 工作流实验台
 
-三个可嵌入 Agent 的工具，共用调用入口和结构化输出。页面只使用浏览器中的确定性规则，输入保留在当前页面内存中。演示使用合成数据，无需登录、安装依赖或提供 API 密钥。
+**[打开实验台 ↗](https://tonyyang3311-lab.github.io/agent-workflow-lab/)　·　[查看模型实测](MODEL.md)　·　[阅读工程笔记](NOTES.md)　·　[运行测试](test.cjs)**
 
-| 实验 | 怎么试 | 观察结果 |
-| --- | --- | --- |
-| [工作流检查](https://tonyyang3311-lab.github.io/agent-workflow-lab/#inspect) | 将“回路阻塞了导出”改成“修复回路” | 可执行节点从 1 个变成 4 个，导出节点解除阻塞 |
-| [会议纪要](https://tonyyang3311-lab.github.io/agent-workflow-lab/#minutes) | 把第一句的“建议”改成“决定” | 决定从 1 条变成 2 条，保留行号和原文 |
-| [灰度评审](https://tonyyang3311-lab.github.io/agent-workflow-lab/#release) | 保持 2,000 个样本和 12 次失败，将 P95 从 310 调到 220 ms | 暂停放量变为可进入下一批。再把样本量降至 500，观察采样提示 |
+一个导出节点卡住了，应该删掉哪条依赖？一次灰度发布的失败率只有 0.6%，为什么仍要暂停？在浏览器里改动输入，观察判断如何变化，再用同一组数据跑代码。
 
-## 运行与验证
+## 从一个问题开始
 
-下载代码后直接打开 `index.html`，或在仓库目录运行 `python3 -m http.server 8080 --bind 127.0.0.1`。页面不依赖外部字体、脚本和推理服务。
+| 交互实验 | 动手试一下 | 核对结果 |
+| :--- | :--- | :--- |
+| [01　工作流检查 ↗](https://tonyyang3311-lab.github.io/agent-workflow-lab/#inspect) | 选择「修复回路」 | 可执行节点由 1 个变成 4 个。导出也恢复了 |
+| [02　会议纪要 ↗](https://tonyyang3311-lab.github.io/agent-workflow-lab/#minutes) | 把第一句的「建议」改成「决定」 | 决定从 1 条变成 2 条，待办仍是 1 条 |
+| [03　灰度评审 ↗](https://tonyyang3311-lab.github.io/agent-workflow-lab/#release) | 把 P95 从 310 ms 降到 220 ms | 失败率仍是 0.6%，结论变成可进入下一批 |
+
+所有输入均为模拟数据。浏览器在本地执行规则，支持离线使用。网页不上传输入，也没有发布权限。
+
+## 工具先判断，模型再解释
+
+[查看三次本地推理记录 ↗](https://tonyyang3311-lab.github.io/agent-workflow-lab/#review)　/　[运行同一组样本](MODEL.md)
+
+三个实验共用 [工具注册表](tools.js)。在灰度实验中，[本地调用器](review.cjs) 把指标、阈值和工具结论传给 Qwen3 4B，只保留返回的解释。模型超时或返回空内容时，原始规则结果仍然可用。线上页面展示已记录的三次输出，点击「载入实验台复算」可复核相应输入。
+
+## 从代码看工程取舍
+
+| 主题 | 实现 | 可以验证的细节 |
+| :--- | :--- | :--- |
+| 工作流与重构 | [JavaScript](tools.js) · [笔记](NOTES.md) | 识别循环成员、缺失引用，以及受阻的下游节点 |
+| 本地模型 | [Node.js](review.cjs) · [实测](MODEL.md) | 模型解释与判断分开保存，网络异常时保留证据 |
+| 并发记账 | [Java](Ledger.java) | 8 个线程提交 1,000 次相同通知，只入账 1 次，另一次异额请求被标记为冲突 |
+| 调用链分析 | [Go](trace.go) | 合并重叠时段，算出 600 ms 的请求中有 140 ms 未被子调用覆盖 |
+
+## 本地复现
+
+直接打开 `index.html` 即可使用全部网页功能。也可在仓库根目录运行 `python3 -m http.server 8080 --bind 127.0.0.1`，访问 <http://127.0.0.1:8080>。
 
 ```sh
-node --test test.cjs
-java Ledger.java
-go run trace.go
+node --test test.cjs     # 18 项回归测试，包含模拟模型故障
+node review.cjs slow     # 不启动模型也能检查规则输出
+java Ledger.java         # 校验入账次数、冲突与余额
+go run trace.go          # 覆盖重叠、越界、嵌套与空区间
 ```
 
-三个命令彼此独立。建议使用 Node.js 22、JDK 11 或更高版本、Go 1.21 或更高版本。
+各命令可独立运行。推荐 Node.js 22、JDK 11+ 和 Go 1.21+。Java 示例只验证单进程互斥。Go 示例计算未覆盖的墙钟时间，其中可能包含等待。
 
-- [Java 并发回调](Ledger.java) 用 8 个线程提交同一笔模拟入账 1,000 次，再提交一笔金额冲突的通知。期望只记账 1 次。此示例只保证单进程内的互斥，不承诺跨实例一致性。
-- [Go 调用链分析](trace.go) 验证重叠、嵌套、越界及空子区间。首组父请求长 600 ms，扣除并集后剩余 140 ms。
-- [14 个 Node.js 测试](test.cjs) 覆盖环路、缺失引用、会议语义、阈值边界和未知工具。
+---
 
-这些独立示例只用于演示工程设计与取舍，不连接实际业务系统。
+[实验界面](index.html)　/　[交互逻辑](studio.js)　/　[回归用例](test.cjs)　/　[作者主页](https://github.com/tonyyang3311-lab)
